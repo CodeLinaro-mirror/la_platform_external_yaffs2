@@ -45,8 +45,8 @@ unsigned yaffs_traceMask=0;
 
 #define MAX_OBJECTS 50000
 
-#define chunkSize 2048
-#define spareSize 64
+unsigned chunkSize = 2048;
+unsigned spareSize = 64;
 
 const char * mkyaffsimage_c_version = "$Id: mkyaffs2image.c,v 1.2 2005/12/13 00:34:58 tpoynor Exp $";
 
@@ -466,14 +466,24 @@ int main(int argc, char *argv[])
         }
     }
 
+    if (argc > 2){
+        if (strcmp(argv[1], "-s") == 0) {
+            chunkSize = (unsigned) atoi(argv[2]);
+            spareSize = (chunkSize >> 9) * 16;
+            argc -= 2;
+            argv += 2;
+        }
+    }
+
 	if(argc < 3)
 	{
 	    fprintf(stderr,"mkyaffs2image: image building tool for YAFFS2 built "__DATE__"\n");
-		fprintf(stderr,"usage: mkyaffs2image [-f] dir image_file [convert]\n");
-        fprintf(stderr,"           -f         fix file stat (mods, user, group) for device\n");
-		fprintf(stderr,"           dir        the directory tree to be converted\n");
-		fprintf(stderr,"           image_file the output file to hold the image\n");
-        fprintf(stderr,"           'convert'  produce a big-endian image from a little-endian machine\n");
+		fprintf(stderr,"usage: mkyaffs2image [-f] [-s <page size>] dir image_file [convert]\n");
+        fprintf(stderr,"           -f               fix file stat (mods, user, group) for device\n");
+        fprintf(stderr,"           -s  <page size>  Specify pagesize for device\n");
+		fprintf(stderr,"           dir              the directory tree to be converted\n");
+		fprintf(stderr,"           image_file       the output file to hold the image\n");
+        fprintf(stderr,"           'convert'        produce a big-endian image from a little-endian machine\n");
 		exit(1);
 	}
 
