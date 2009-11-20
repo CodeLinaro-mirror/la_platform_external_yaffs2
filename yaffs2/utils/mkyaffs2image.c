@@ -45,8 +45,8 @@ unsigned yaffs_traceMask=0;
 
 #define MAX_OBJECTS 50000
 
-#define chunkSize 2048
-#define spareSize 64
+unsigned chunkSize = 2048;
+unsigned spareSize = 64;
 
 const char * mkyaffsimage_c_version = "$Id: mkyaffs2image.c,v 1.2 2005/12/13 00:34:58 tpoynor Exp $";
 
@@ -466,6 +466,15 @@ int main(int argc, char *argv[])
             fixstats = 1;
             argc--;
             argv++;
+        }
+    }
+
+    if (argc > 2){
+        if (strcmp(argv[1], "-s") == 0) {
+            chunkSize = (unsigned) atoi(argv[2]);
+            spareSize = (chunkSize >> 9) * 16;
+            argc -= 2;
+            argv += 2;
         }
     }
 
