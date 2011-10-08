@@ -31,7 +31,7 @@
 #include <dirent.h>
 #include <string.h>
 #include <unistd.h>
-
+#include <config.h>
 #include <private/android_filesystem_config.h>
 
 #include "yaffs_ecc.h"
