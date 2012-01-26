@@ -15,5 +15,4 @@ AM_CFLAGS = -O2 \
 	-Wmissing-prototypes \
 	-Wredundant-decls \
 	-Wnested-externs \
-	-Winline \
-	-I${WORKSPACE}/system/core/include
+	-Winline

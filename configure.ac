@@ -40,6 +40,18 @@
   )
   AM_CONDITIONAL(ARM, [test "x$ARM" = "xyes"])
 
+  AC_ARG_WITH([core_includes],
+        AC_HELP_STRING([--with-core-includes=@<:@dir@:>@],
+           [Specify the location of the core headers]),
+        [core_incdir=$withval],
+        with_core_includes=no)
+
+  if test "x$with_core_includes" != "xno"; then
+     CFLAGS="${CFLAGS} -I${core_incdir}"
+  fi
+
+  AC_SUBST([CFLAGS])
+
   AC_OUTPUT([ \
           Makefile \
           yaffs2/Makefile \
