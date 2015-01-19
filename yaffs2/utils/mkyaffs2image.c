@@ -33,10 +33,7 @@
 #include <unistd.h>
 
 #define XATTR_NAME_SELINUX "security.selinux"
-#include <selinux/selinux.h>
-#include <selinux/label.h>
 
-static struct selabel_handle *sehnd;
 static unsigned int seprefixlen;
 static char *mntpoint;
 
@@ -361,41 +358,6 @@ static int process_directory(int parent, const char *path, int fixstats)
 				
 				lstat(full_name,&stats);
 
-				if (sehnd) {
-					suffix = full_name + seprefixlen;
-					ret = snprintf(dest_name,
-						       sizeof dest_name,
-						       "%s%s", mntpoint,
-						       suffix);
-					if (ret < 0 ||
-					    (size_t) ret >= sizeof dest_name) {
-						fprintf(stderr,
-							"snprintf failed on %s%s\n",
-							mntpoint, suffix);
-						exit(1);
-					}
-
-					char *sepath = NULL;
-					if (dest_name[0] == '/')
-					        sepath = strdup(dest_name);
-					else if (asprintf(&sepath, "/%s", dest_name) < 0)
-                                                sepath = NULL;
-
-					if (!sepath) {
-					        perror("malloc");
-					        exit(1);
-					}
-
-					if (selabel_lookup(sehnd, &secontext,
-							   sepath,
-							   stats.st_mode) < 0) {
-					        perror("selabel_lookup");
-					        free(sepath);
-					        exit(1);
-					}
-					free(sepath);
-				}
-
 				if(S_ISLNK(stats.st_mode) ||
 				    S_ISREG(stats.st_mode) ||
 				    S_ISDIR(stats.st_mode) ||
@@ -575,15 +537,6 @@ int main(int argc, char *argv[])
 		if (!strncmp(argv[optind + 2], "convert", strlen("convert")))
 			convert_endian = 1;
 		else {
-			struct selinux_opt seopts[] = {
-				{ SELABEL_OPT_PATH, argv[optind + 2] }
-			};
-			sehnd = selabel_open(SELABEL_CTX_FILE, seopts, 1);
-			if (!sehnd) {
-				perror(argv[optind + 2]);
-				usage();
-				exit(1);
-			}
 			if (optind + 3 >= argc) {
 				usage();
 				exit(1);
@@ -632,27 +585,6 @@ int main(int argc, char *argv[])
     }
     
 	//printf("Processing directory %s into image file %s\n",dir,image);
-    if (sehnd) {
-
-        char *sepath = NULL;
-        if (mntpoint[0] == '/')
-	    sepath = strdup(mntpoint);
-        else if (asprintf(&sepath, "/%s", mntpoint) < 0)
-            sepath = NULL;
-
-        if (!sepath) {
-	    perror("malloc");
-	    exit(1);
-	}
-
-	if (selabel_lookup(sehnd, &secontext, sepath, stats.st_mode) < 0) {
-	    perror("selabel_lookup");
-	    free(sepath);
-	    exit(1);
-	}
-
-	free(sepath);
-    }
 
     error =  write_object_header(1, YAFFS_OBJECT_TYPE_DIRECTORY, &stats, 1,"", -1, NULL, secontext);
 	if(error)
