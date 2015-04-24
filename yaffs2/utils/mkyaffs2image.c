@@ -50,6 +50,8 @@ unsigned yaffs_traceMask=0;
 
 #define MAX_OBJECTS 50000
 
+static int fixstats_system_only = 0;
+
 unsigned chunkSize = 2048;
 unsigned spareSize = 64;
 
@@ -322,9 +324,17 @@ static int write_object_header(int objId, yaffs_ObjectType t, struct stat *s, in
 
 static void fix_stat(const char *path, struct stat *s)
 {
-    uint64_t capabilities;
-    path += source_path_len;
-    fs_config(path, S_ISDIR(s->st_mode), &s->st_uid, &s->st_gid, &s->st_mode, &capabilities);
+    if (fixstats_system_only) {
+      s->st_uid = AID_SYSTEM;
+      s->st_gid = AID_SYSTEM;
+      unsigned new_mode = S_ISDIR(s->st_mode)?00550:00440;
+      s->st_mode = (s->st_mode & (~07777)) | new_mode;
+    }
+    else {
+      uint64_t capabilities;
+      path += source_path_len;
+      fs_config(path, S_ISDIR(s->st_mode), &s->st_uid, &s->st_gid, &s->st_mode, &capabilities);
+    }
 }
 
 static int process_directory(int parent, const char *path, int fixstats)
@@ -482,15 +492,16 @@ static int process_directory(int parent, const char *path, int fixstats)
 static void usage(void)
 {
 	fprintf(stderr,"mkyaffs2image: image building tool for YAFFS2 built "__DATE__"\n");
-	fprintf(stderr,"usage: mkyaffs2image [-f] [-c <size>] [-s <size>] dir image_file [file_contexts mountpoint] [convert]\n");
-	fprintf(stderr,"           -f         fix file stat (mods, user, group) for device\n");
-	fprintf(stderr,"           -c <size>  set the chunk (NAND page) size. default: 2048\n");
-	fprintf(stderr,"           -s <size>  set the spare (NAND OOB) size. default: 64\n");
-	fprintf(stderr,"           dir        the directory tree to be converted\n");
+	fprintf(stderr,"usage: mkyaffs2image [-f[system]] [-m] [-c <size>] [-s <size>] dir image_file [file_contexts mountpoint] [convert]\n");
+	fprintf(stderr,"           -f          fix file stat (mods, user, group) for device\n");
+	fprintf(stderr,"           -fsystem    with optional arg \"system\" fix file stat to read-only \"system\" uid/gid\n");
+	fprintf(stderr,"           -c <size>   set the chunk (NAND page) size. default: 2048\n");
+	fprintf(stderr,"           -s <size>   set the spare (NAND OOB) size. default: 64\n");
+	fprintf(stderr,"           dir         the directory tree to be converted\n");
 	fprintf(stderr,"           image_file the output file to hold the image\n");
 	fprintf(stderr,"           file_contexts the file contexts configuration used to assign SELinux file context attributes\n");
 	fprintf(stderr,"           mountpoint the directory where this image be mounted on the device\n");
-	fprintf(stderr,"           'convert'  produce a big-endian image from a little-endian machine\n");
+	fprintf(stderr,"           'convert'   produce a big-endian image from a little-endian machine\n");
 }
 
 int main(int argc, char *argv[])
@@ -502,10 +513,19 @@ int main(int argc, char *argv[])
 	char *dir;
 	char *secontext = NULL;
 
-	while ((opt = getopt(argc, argv, "fc:s:")) != -1) {
+	while ((opt = getopt(argc, argv, "f::c:s:")) != -1) {
 		switch (opt) {
 		case 'f':
 			fixstats = 1;
+			if (optarg) {
+				if (0 == strcmp(optarg, "system")) {
+					fixstats_system_only = 1;
+				}
+				else {
+					usage();
+					exit(1);
+				}
+			}
 			break;
 		case 'c':
 			chunkSize = (unsigned)strtoul(optarg, NULL, 0);
@@ -571,15 +591,17 @@ int main(int argc, char *argv[])
 	}
 
     if (fixstats) {
-        int len = strlen(dir);
-        
-        if((len >= 4) && (!strcmp(dir + len - 4, "data"))) {
-            source_path_len = len - 4;
-        } else if((len >= 6) && (!strcmp(dir + len - 6, "system"))) {
-            source_path_len = len - 6;
-        } else {            
-            fprintf(stderr,"Fixstats (-f) option requested but filesystem is not data or android!\n");
-            exit(1);
+        if (!fixstats_system_only) {
+            int len = strlen(dir);
+
+            if((len >= 4) && (!strcmp(dir + len - 4, "data"))) {
+                source_path_len = len - 4;
+            } else if((len >= 6) && (!strcmp(dir + len - 6, "system"))) {
+                source_path_len = len - 6;
+            } else {
+                fprintf(stderr,"Fixstats (-f) option requested but filesystem is not data or android!\n");
+                exit(1);
+            }
         }
         fix_stat(dir, &stats);
     }
