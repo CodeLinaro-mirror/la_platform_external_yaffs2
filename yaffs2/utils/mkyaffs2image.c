@@ -76,11 +76,11 @@ static int outFile;
 
 static int error;
 
-#ifdef HAVE_BIG_ENDIAN
-static int convert_endian = 1;
-#elif defined(HAVE_LITTLE_ENDIAN)
+//#ifdef HAVE_BIG_ENDIAN
+//static int convert_endian = 1;
+//#elif defined(HAVE_LITTLE_ENDIAN)
 static int convert_endian = 0;
-#endif
+//#endif
 
 static int obj_compare(const void *a, const void * b)
 {
@@ -332,8 +332,9 @@ static void fix_stat(const char *path, struct stat *s)
     }
     else {
       uint64_t capabilities;
+      const char* product_out_path = NULL;
       path += source_path_len;
-      fs_config(path, S_ISDIR(s->st_mode), &s->st_uid, &s->st_gid, &s->st_mode, &capabilities);
+      fs_config(path, S_ISDIR(s->st_mode), product_out_path, &s->st_uid, &s->st_gid, &s->st_mode, &capabilities);
     }
 }
 
