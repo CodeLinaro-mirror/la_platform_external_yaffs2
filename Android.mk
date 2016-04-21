@@ -13,11 +13,15 @@ LOCAL_CFLAGS =   -O2 -Wall -DCONFIG_YAFFS_UTIL -DCONFIG_YAFFS_DOES_ECC
 LOCAL_CFLAGS+=   -Wshadow -Wpointer-arith -Wwrite-strings -Wstrict-prototypes -Wmissing-declarations
 LOCAL_CFLAGS+=   -Wmissing-prototypes -Wredundant-decls -Wnested-externs -Winline
 
+LOCAL_FORCE_STATIC_EXECUTABLE := true
+
 LOCAL_C_INCLUDES += $(LOCAL_PATH)/yaffs2
 
 LOCAL_MODULE := mkyaffs2image
 
-LOCAL_SHARED_LIBRARIES := libcutils
+LOCAL_CXX_STL := libc++_static
+
+LOCAL_STATIC_LIBRARIES := libcutils liblog
 
 include $(BUILD_HOST_EXECUTABLE)
 
